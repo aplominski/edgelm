@@ -47,5 +47,7 @@ int main(void) {
     tensor_free(y);
     tensor_free(x);
     linear_free(layer);
+
+    PRINT_SUMMARY();
     return 0;
 }

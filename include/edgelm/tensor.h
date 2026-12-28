@@ -25,6 +25,9 @@ struct Tensor {
     size_t axis;   /* axis saved by reduction ops for backward */
     bool keepdim;  /* keepdim flag saved by reduction ops */
     float scale;   /* scalar saved by tensor_scale for backward */
+    size_t conv_stride;   /* conv params saved by tensor_conv1d for backward */
+    size_t conv_padding;
+    size_t conv_dilation;
 };
 
 /* Create a tensor copying `data` (zeros when data is NULL). */

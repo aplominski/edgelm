@@ -111,5 +111,6 @@ int main(void) {
     /* Sanity: gamma gradient is nonzero for this weighted loss. */
     CHECK(fabsf(dg[0]) > 1e-4f || fabsf(dg[1]) > 1e-4f);
     (void)sc;
+    PRINT_SUMMARY();
     return 0;
 }

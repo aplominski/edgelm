@@ -86,5 +86,6 @@ int main(void) {
     CHECK_NEAR(r->grad[0], -0.0625f, 1e-6f);
     tensor_free(rr);
     tensor_free(r);
+    PRINT_SUMMARY();
     return 0;
 }

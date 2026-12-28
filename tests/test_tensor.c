@@ -78,5 +78,7 @@ int main(void) {
     tensor_free(row_sum);
     tensor_free(f);
     tensor_free(rs);
+
+    PRINT_SUMMARY();
     return 0;
 }

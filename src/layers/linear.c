@@ -44,8 +44,6 @@ Tensor *linear_forward(Linear *layer, Tensor *x) {
     assert(layer && x);
     assert(x->ndim == 2 && x->shape[1] == layer->in_features);
 
-    Tensor *mm = tensor_matmul(x, layer->weight);
-    Tensor *out = tensor_add(mm, layer->bias);
-    tensor_free(mm);
+    Tensor* out = tensor_linear(x, layer->weight, layer->bias);
     return out;
 }

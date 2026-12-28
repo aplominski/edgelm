@@ -11,6 +11,7 @@ add_library(edgelm STATIC
     src/act/silu.c
     src/layers/linear.c
     src/layers/batchnorm1d.c
+    src/layers/conv1d.c
 )
 target_include_directories(edgelm PUBLIC include)
 target_compile_options(edgelm PRIVATE -Wall -Wextra -Wpedantic)
@@ -27,6 +28,7 @@ set(EDGELM_TESTS
     test_act
     test_linear
     test_batchnorm
+    test_conv1d
 )
 
 foreach(test_name ${EDGELM_TESTS})

@@ -52,5 +52,6 @@ int main(void) {
     CHECK_NEAR(sg->data[1], 1.0f, 1e-6f);
     tensor_free(sg);
     tensor_free(t);
+    PRINT_SUMMARY();
     return 0;
 }
