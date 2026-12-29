@@ -28,6 +28,8 @@ struct Tensor {
     size_t conv_stride;   /* conv params saved by tensor_conv1d for backward */
     size_t conv_padding;
     size_t conv_dilation;
+    size_t transpose_dim0; /* axes saved by tensor_transpose_copy for backward */
+    size_t transpose_dim1;
 };
 
 /* Create a tensor copying `data` (zeros when data is NULL). */
@@ -37,6 +39,16 @@ Tensor *tensor_create(const size_t *shape, size_t ndim, const float *data, bool 
 Tensor *tensor_empty(const size_t *shape, size_t ndim, bool requires_grad);
 
 Tensor *tensor_zeros(const size_t *shape, size_t ndim, bool requires_grad);
+
+
+int tensor_reshape(Tensor *tensor, const size_t *shape, const size_t ndim);
+Tensor *tensor_reshape_copy(const Tensor *tensor, const size_t *shape, const size_t ndim);
+
+int tensor_transpose(Tensor *tensor, const size_t dim0, const size_t dim1);
+Tensor *tensor_transpose_copy(const Tensor *tensor, const size_t dim0, const size_t dim1);
+
+int tensor_flatten(Tensor *tensor, const size_t start_dim, const size_t end_dim);
+Tensor *tensor_flatten_copy(const Tensor *tensor, const size_t start_dim, const size_t end_dim);
 
 /* Reference counting: ops retain their parents, free releases recursively. */
 Tensor *tensor_retain(Tensor *t);

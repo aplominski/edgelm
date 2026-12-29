@@ -79,6 +79,110 @@ int main(void) {
     tensor_free(f);
     tensor_free(rs);
 
+    /* Reshape: copy makes a new tensor, in-place changes the same tensor. */
+    float rvals[6] = {1, 2, 3, 4, 5, 6};
+    size_t rshape[2] = {2, 3};
+    size_t rnew[2] = {3, 2};
+    size_t rflat[1] = {6};
+    size_t rbad[2] = {4, 2};
+    Tensor *rt = tensor_create(rshape, 2, rvals, false);
+
+    Tensor *rc = tensor_reshape_copy(rt, rnew, 2);
+    CHECK(rc && rc != rt);
+    CHECK(rc->ndim == 2 && rc->shape[0] == 3 && rc->shape[1] == 2);
+    CHECK(rc->strides[0] == 2 && rc->strides[1] == 1);
+    CHECK_NEAR(rc->data[5], 6.0f, 1e-6f);
+    /* Original is not changed and is still valid. */
+    CHECK(rt->ndim == 2 && rt->shape[0] == 2 && rt->shape[1] == 3);
+    CHECK(tensor_reshape_copy(rt, rbad, 2) == NULL);
+
+    CHECK(tensor_reshape(rt, rflat, 1) == 0);
+    CHECK(rt->ndim == 1 && rt->shape[0] == 6 && rt->strides[0] == 1);
+    CHECK_NEAR(rt->data[4], 5.0f, 1e-6f);
+    /* Invalid reshape leaves the tensor unchanged. */
+    CHECK(tensor_reshape(rt, rbad, 2) == -1);
+    CHECK(rt->ndim == 1 && rt->shape[0] == 6);
+    tensor_free(rc);
+    tensor_free(rt);
+
+    /* Transpose: copy keeps the original, in-place swaps in the same tensor. */
+    Tensor *tt = tensor_create(rshape, 2, rvals, false);
+    float tvals[6] = {1, 4, 2, 5, 3, 6}; /* [3,2] transposed from [2,3] */
+    Tensor *tc = tensor_transpose_copy(tt, 0, 1);
+    CHECK(tc && tc != tt);
+    CHECK(tc->ndim == 2 && tc->shape[0] == 3 && tc->shape[1] == 2);
+    CHECK(tc->strides[0] == 2 && tc->strides[1] == 1);
+    for (int i = 0; i < 6; i++) CHECK_NEAR(tc->data[i], tvals[i], 1e-6f);
+    CHECK(tt->shape[0] == 2 && tt->shape[1] == 3);
+    CHECK_NEAR(tt->data[1], 2.0f, 1e-6f);
+    CHECK(tensor_transpose_copy(tt, 0, 2) == NULL);
+
+    CHECK(tensor_transpose(tt, 0, 1) == 0);
+    CHECK(tt->shape[0] == 3 && tt->shape[1] == 2);
+    CHECK(tt->strides[0] == 2 && tt->strides[1] == 1);
+    for (int i = 0; i < 6; i++) CHECK_NEAR(tt->data[i], tvals[i], 1e-6f);
+    CHECK(tensor_transpose(tt, 1, 1) == 0); /* same dim is a no-op */
+    CHECK(tensor_transpose(tt, 0, 2) == -1);
+    tensor_free(tc);
+    tensor_free(tt);
+
+    /* 3D transpose: [2,3,4] swap axes 0 and 2 -> [4,3,2]. */
+    float dvals[24];
+    for (int i = 0; i < 24; i++) dvals[i] = (float)i;
+    size_t dshape[3] = {2, 3, 4};
+    Tensor *dt = tensor_create(dshape, 3, dvals, false);
+    Tensor *dc = tensor_transpose_copy(dt, 0, 2);
+    CHECK(dc && dc->ndim == 3);
+    CHECK(dc->shape[0] == 4 && dc->shape[1] == 3 && dc->shape[2] == 2);
+    /* dc[i2][i1][i0] == dt[i0][i1][i2] */
+    CHECK_NEAR(dc->data[0], 0.0f, 1e-6f);
+    CHECK_NEAR(dc->data[1], 12.0f, 1e-6f);
+    CHECK_NEAR(dc->data[2], 4.0f, 1e-6f);
+    CHECK_NEAR(dc->data[23], 23.0f, 1e-6f);
+    tensor_free(dc);
+    tensor_free(dt);
+
+    /* Flatten: copy and in-place. */
+    Tensor *ft = tensor_create(dshape, 3, dvals, false);
+    Tensor *fc = tensor_flatten_copy(ft, 0, 1);
+    CHECK(fc && fc != ft);
+    CHECK(fc->ndim == 2 && fc->shape[0] == 6 && fc->shape[1] == 4);
+    CHECK(fc->strides[0] == 4 && fc->strides[1] == 1);
+    CHECK_NEAR(fc->data[23], 23.0f, 1e-6f);
+    CHECK(ft->ndim == 3 && ft->shape[0] == 2);
+    CHECK(tensor_flatten_copy(ft, 2, 1) == NULL);
+    CHECK(tensor_flatten_copy(ft, 0, 3) == NULL);
+
+    CHECK(tensor_flatten(ft, 1, 2) == 0);
+    CHECK(ft->ndim == 2 && ft->shape[0] == 2 && ft->shape[1] == 12);
+    CHECK(ft->strides[0] == 12 && ft->strides[1] == 1);
+    CHECK_NEAR(ft->data[23], 23.0f, 1e-6f);
+    CHECK(tensor_flatten(ft, 0, 3) == -1);
+    CHECK(ft->ndim == 2 && ft->shape[0] == 2 && ft->shape[1] == 12);
+    tensor_free(fc);
+    tensor_free(ft);
+
+    /* Gradients flow through the copy versions. */
+    Tensor *gt = tensor_create(rshape, 2, rvals, true);
+    Tensor *gtc = tensor_transpose_copy(gt, 0, 1); /* [3,2] */
+    Tensor *gl = tensor_sum_axis(gtc, 0, false);
+    tensor_backward(gl);
+    for (int i = 0; i < 6; i++) CHECK_NEAR(gt->grad[i], 1.0f, 1e-6f);
+    tensor_free(gl);
+    tensor_free(gtc);
+    tensor_free(gt);
+
+    Tensor *hr = tensor_create(rshape, 2, rvals, true);
+    Tensor *hrc = tensor_reshape_copy(hr, rflat, 1);
+    Tensor *hs = tensor_scale(hrc, 2.0f);
+    tensor_free(hrc);
+    Tensor *hl = tensor_sum_axis(hs, 0, false);
+    tensor_backward(hl);
+    for (int i = 0; i < 6; i++) CHECK_NEAR(hr->grad[i], 2.0f, 1e-6f);
+    tensor_free(hl);
+    tensor_free(hs);
+    tensor_free(hr);
+
     PRINT_SUMMARY();
     return 0;
 }
