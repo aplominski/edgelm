@@ -3,6 +3,8 @@
 
 #include "edgelm/tensor.h"
 
+#define EDGELM_MAX_DIMS 8
+
 /* Elementwise ops with NumPy-style broadcasting. */
 Tensor *tensor_add(Tensor *a, Tensor *b);
 Tensor *tensor_sub(Tensor *a, Tensor *b);
